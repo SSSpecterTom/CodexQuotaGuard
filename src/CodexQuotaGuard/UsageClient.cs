@@ -57,7 +57,10 @@ internal sealed class UsageClient : IDisposable
             {
                 id,
                 method = "account/rateLimits/read",
-                @params = new { excludeResetCreditDetails = true }
+                @params = new
+                {
+                    excludeResetCreditDetails = true
+                }
             }), cancel).ConfigureAwait(false);
             using var response = await ReceiveAsync(child, id, cancel).ConfigureAwait(false);
             return Reading.Parse(response.RootElement.GetProperty("result"));
@@ -65,7 +68,8 @@ internal sealed class UsageClient : IDisposable
         catch
         {
             if (acquired)
-                lock (sync) CloseLocked();
+                lock (sync)
+                    CloseLocked();
             token.ThrowIfCancellationRequested();
             if (cancel.IsCancellationRequested)
                 throw new TimeoutException("Codex usage check timed out.");
@@ -73,7 +77,8 @@ internal sealed class UsageClient : IDisposable
         }
         finally
         {
-            if (acquired) oneReader.Release();
+            if (acquired)
+                oneReader.Release();
         }
     }
 
@@ -111,7 +116,10 @@ internal sealed class UsageClient : IDisposable
 
     private static async Task DrainAsync(Stream stream)
     {
-        try { await stream.CopyToAsync(Stream.Null).ConfigureAwait(false); }
+        try
+        {
+            await stream.CopyToAsync(Stream.Null).ConfigureAwait(false);
+        }
         catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException) { }
     }
 
@@ -127,7 +135,8 @@ internal sealed class UsageClient : IDisposable
             // A redirected anonymous pipe may have a synchronous native handle.
             // Bound the wait independently of the pipe driver's cancellation support.
             string? line = await child.StandardOutput.ReadLineAsync().WaitAsync(token).ConfigureAwait(false);
-            if (line == null) throw new EndOfStreamException();
+            if (line == null)
+                throw new EndOfStreamException();
             var reply = JsonDocument.Parse(line);
             var root = reply.RootElement;
             if (root.ValueKind == JsonValueKind.Object &&
@@ -146,12 +155,17 @@ internal sealed class UsageClient : IDisposable
 
     private void CloseLocked()
     {
-        if (server == null) return;
+        if (server == null)
+            return;
         var child = server;
         server = null;
         // Closing the input pipe sends EOF to our private stdio server. Never
         // target other Codex processes or terminate an entire process tree.
-        try { child.StandardInput.Close(); } catch { }
+        try
+        {
+            child.StandardInput.Close();
+        }
+        catch { }
         try
         {
             if (!child.WaitForExit(500))

@@ -37,7 +37,8 @@ internal sealed record Reading(string Account, int Remaining, long Reset, bool A
         if ((!Missing(limitId) && Text(limitId) != "codex") || Text(Field(bucket, "planType")) != "pro")
             throw new InvalidDataException("Unexpected quota bucket or plan.");
         var spend = Field(bucket, "spendControlReached");
-        if (!Missing(spend) && Flag(spend)) allowed = false;
+        if (!Missing(spend) && Flag(spend))
+            allowed = false;
         var reached = Field(bucket, "rateLimitReachedType");
         if (!Missing(reached))
         {
@@ -50,17 +51,20 @@ internal sealed record Reading(string Account, int Remaining, long Reset, bool A
         foreach (string key in new[] { "primary", "secondary" })
         {
             var window = Field(bucket, key);
-            if (Missing(window)) continue;
+            if (Missing(window))
+                continue;
             int left = 100 - (int)Number(Field(window, "usedPercent"), 0, 100);
             long end = Number(Field(window, "resetsAt"), 1, 253402300799L);
             var duration = Field(window, "windowDurationMins");
-            if (!Missing(duration)) _ = Number(duration, 1, long.MaxValue);
+            if (!Missing(duration))
+                _ = Number(duration, 1, long.MaxValue);
             earliest = Math.Min(earliest, end);
             // On a tie both windows must refresh, so retain the later reset.
             if (left < remaining || (left == remaining && end > reset))
                 (remaining, reset) = (left, end);
         }
-        if (reset == 0) throw new InvalidDataException("No Codex quota window.");
+        if (reset == 0)
+            throw new InvalidDataException("No Codex quota window.");
         string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id)));
         return new Reading(hash, remaining, reset, allowed) { EarliestReset = earliest };
     }
@@ -69,12 +73,27 @@ internal sealed record Reading(string Account, int Remaining, long Reset, bool A
 internal sealed class Policy
 {
     public string Account { get; set; } = "";
-    public long HoldReset { get; set; }
-    public long WarnReset { get; set; }
+    public long HoldReset
+    {
+        get; set;
+    }
+    public long WarnReset
+    {
+        get; set;
+    }
     public int Remaining { get; set; } = -1;
-    public long Reset { get; set; }
-    public long Checked { get; set; }
-    public bool Locked { get; set; }
+    public long Reset
+    {
+        get; set;
+    }
+    public long Checked
+    {
+        get; set;
+    }
+    public bool Locked
+    {
+        get; set;
+    }
 
     public (bool warn, bool pause, bool resume) Apply(Reading sample, long now)
     {
@@ -90,7 +109,8 @@ internal sealed class Policy
         bool earlyReset = sample.Reset - HoldReset > 300 && sample.Remaining >= 80;
         bool resume = Locked && !mustHold && HoldReset > 0 && (now >= HoldReset || earlyReset);
         bool warn = sample.Remaining <= 10 && (WarnReset <= now || sample.Reset - WarnReset > 300);
-        if (warn) WarnReset = sample.Reset;
+        if (warn)
+            WarnReset = sample.Reset;
         if (pause)
         {
             Locked = true;
@@ -117,11 +137,15 @@ internal sealed class Policy
     {
         static void Check(bool condition, string name)
         {
-            if (!condition) throw new InvalidOperationException("Quota check failed: " + name);
+            if (!condition)
+                throw new InvalidOperationException("Quota check failed: " + name);
         }
         static void Reject(Action action, string name)
         {
-            try { action(); }
+            try
+            {
+                action();
+            }
             catch (InvalidDataException) { return; }
             throw new InvalidOperationException("Quota check accepted " + name);
         }
