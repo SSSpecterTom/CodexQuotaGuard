@@ -1,0 +1,34 @@
+# Local builds and developer tools
+**/bin/
+**/obj/
+artifacts/
+TestResults/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.nupkg
+*.zip
+*.lnk
+*.pdb
+*.exe
+*.dll
+
+# Local state must never be included in a source release
+.codex/
+.env
+.env.*
+*.log
+*.log.old
+*.new
+quota.json
+auth.json
+status.txt
+*.pfx
+*.key
+*.pem
+*.dmp
+*.sqlite*
+Thumbs.db
+Desktop.ini
